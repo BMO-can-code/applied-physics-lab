@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Applied Physics Laboratory</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;--panel:#0f1729;--panel2:#111d35;--border:#253358;
+  --text:#e0e7ff;--dim:#6b7da3;--accent:#60a5fa;--green:#34d399;
+  --red:#f87171;--yellow:#fbbf24;--purple:#a78bfa;--cyan:#22d3ee;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'JetBrains Mono','SF Mono','Fira Code','Consolas',monospace;font-size:13px}
+#app{display:flex;flex-direction:column;height:100vh;width:100vw}
+header{height:52px;display:flex;align-items:center;padding:0 20px;
+  background:linear-gradient(90deg,var(--panel),var(--panel2));
+  border-bottom:1px solid var(--border);gap:14px;flex-shrink:0}
+header h1{font-size:17px;font-weight:600;color:var(--accent);letter-spacing:.5px}
+header .sub{font-size:11px;color:var(--dim);margin-left:8px;padding-left:12px;border-left:1px solid var(--border)}
+header .badge{margin-left:auto;font-size:9px;padding:3px 10px;border:1px solid var(--border);
+  border-radius:3px;color:var(--green);text-transform:uppercase;letter-spacing:1px}
+.main-row{display:flex;flex:1;overflow:hidden}
+#sidebar{width:290px;min-width:290px;background:var(--panel);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+#sidebar::-webkit-scrollbar{width:4px}
+#sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.tab-selector{display:flex;flex-direction:column;border-bottom:1px solid var(--border);flex-shrink:0}
+.tab-btn{display:flex;align-items:center;gap:8px;padding:11px 16px;cursor:pointer;border:none;
+  background:none;color:var(--dim);font-family:inherit;font-size:12px;text-align:left;
+  transition:all .15s;border-left:3px solid transparent}
+.tab-btn:hover{background:rgba(96,165,250,.06);color:var(--text)}
+.tab-btn.active{background:rgba(96,165,250,.1);color:var(--accent);border-left-color:var(--accent)}
+.tab-btn .num{width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  border-radius:4px;font-size:10px;font-weight:700;background:rgba(255,255,255,.05);flex-shrink:0}
+.tab-btn.active .num{background:rgba(96,165,250,.2)}
+#controls{flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+#controls::-webkit-scrollbar{width:4px}
+#controls::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.ctrl-group{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.ctrl-group h3{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:8px}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ctrl-row label{font-size:11px;color:var(--dim)}
+.ctrl-row .val{font-size:11px;color:var(--text);min-width:60px;text-align:right}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--border);
+  border-radius:2px;outline:none;margin-top:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
+  border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--panel)}
+.formula-box{background:rgba(96,165,250,.05);border:1px solid rgba(96,165,250,.15);
+  border-radius:5px;padding:8px 10px;font-size:11px;color:var(--accent);line-height:1.6}
+.formula-box .eq{font-size:13px;color:var(--text);display:block;margin-top:4px}
+#main-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#canvas-wrap{flex:1;position:relative;overflow:hidden}
+#canvas-wrap canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+#info-bar{height:64px;min-height:64px;background:var(--panel);border-top:1px solid var(--border);
+  padding:8px 16px;display:flex;gap:20px;align-items:center;overflow-x:auto}
+.info-item{display:flex;flex-direction:column;gap:1px;white-space:nowrap}
+.info-item .il{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim)}
+.info-item .iv{font-size:12px;font-weight:600}
+.info-item .iv.blue{color:var(--accent)}.info-item .iv.green{color:var(--green)}
+.info-item .iv.yellow{color:var(--yellow)}.info-item .iv.purple{color:var(--purple)}
+.info-item .iv.red{color:var(--red)}.info-item .iv.cyan{color:var(--cyan)}
+.sim-desc{font-size:11px;color:var(--dim);line-height:1.5;padding:0 2px}
+.sim-desc strong{color:var(--text)}
+#sidebar .tab-panel{display:none}
+#sidebar .tab-panel.active{display:flex;flex-direction:column;gap:10px;flex:1}
+.rst-btn{margin-top:6px;padding:6px;background:rgba(96,165,250,.15);
+  border:1px solid var(--accent);color:var(--accent);border-radius:4px;
+  cursor:pointer;font-family:inherit;font-size:11px}
+.rst-btn:hover{background:rgba(96,165,250,.25)}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5">
+    <circle cx="12" cy="12" r="3"/><path d="M12 2a10 10 0 0 1 0 20"/>
+    <path d="M12 2a10 10 0 0 0 0 20"/><path d="M2 12h20"/>
+    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/>
+    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)"/>
+  </svg>
+  <h1>Applied Physics Laboratory</h1>
+  <span class="sub">Computational Physics Simulations</span>
+  <span class="badge">Live</span>
+</header>
+<div class="main-row">
+<div id="sidebar">
+  <div class="tab-selector">
+    <button class="tab-btn active" data-tab="0"><span class="num">1</span>Gravitational Waves</button>
+    <button class="tab-btn" data-tab="1"><span class="num">2</span>Quantum Tunneling</button>
+    <button class="tab-btn" data-tab="2"><span class="num">3</span>Double-Slit Experiment</button>
+    <button class="tab-btn" data-tab="3"><span class="num">4</span>Plasma Confinement</button>
+  </div>
+  <div id="controls">
+    <div class="tab-panel active" data-tab="0">
+      <p class="sim-desc">Inspired by <strong>LIGO/Virgo</strong> detection of GW150914. Two black holes spiral inward, emitting gravitational waves that stretch and compress spacetime.</p>
+      <div class="ctrl-group">
+        <h3>Binary Parameters</h3>
+        <div class="ctrl-row"><label>Mass (m&#8321;)</label><span class="val" id="v_gw_mass">36 M&#9737;</span></div>
+        <input type="range" id="gw_mass" min="10" max="80" value="36" step="1">
+        <div class="ctrl-row"><label>Separation</label><span class="val" id="v_gw_sep">0.80 R&#8341;</span></div>
+        <input type="range" id="gw_sep" min="30" max="150" value="80" step="1">
+        <div class="ctrl-row"><label>Orbital Speed</label><span class="val" id="v_gw_speed">1.0x</span></div>
+        <input type="range" id="gw_speed" min="2" max="30" value="10" step="1">
+      </div>
+      <div class="ctrl-group">
+        <h3>Visualization</h3>
+        <div class="ctrl-row"><label>Grid Density</label><span class="val" id="v_gw_grid">32</span></div>
+        <input type="range" id="gw_grid" min="16" max="48" value="32" step="2">
+        <div class="ctrl-row"><label>Waveform</label><span class="val" id="v_gw_wave">On</span></div>
+        <input type="range" id="gw_wave" min="0" max="1" value="1" step="1">
+      </div>
+      <div class="formula-box">
+        <strong>Quadrupole Formula</strong>
+        <span class="eq">h = (4G/c&#8308;) &middot; (&mu;/r) &middot; &omega;&sup2; &middot; cos(2&omega;t)</span>
+        GW150914: Peak strain h ~ 10&#8315;&sup1;&#185; at Earth
+      </div>
+    </div>
+    <div class="tab-panel" data-tab="1">
+      <p class="sim-desc">A quantum particle encounters a potential barrier. The wave function <strong>penetrates</strong> the classically forbidden region &mdash; a purely quantum effect with no classical analog.</p>
+      <div class="ctrl-group">
+        <h3>Particle &amp; Barrier</h3>
+        <div class="ctrl-row"><label>Barrier Height V&#8320;</label><span class="val" id="v_qt_v0">5.0 eV</span></div>
+        <input type="range" id="qt_v0" min="10" max="100" value="50" step="1">
+        <div class="ctrl-row"><label>Barrier Width L</label><span class="val" id="v_qt_l">0.8 nm</span></div>
+        <input type="range" id="qt_l" min="2" max="30" value="8" step="1">
+        <div class="ctrl-row"><label>Particle Energy E</label><span class="val" id="v_qt_e">3.0 eV</span></div>
+        <input type="range" id="qt_e" min="5" max="95" value="30" step="1">
+      </div>
+      <div class="ctrl-group">
+        <h3>Computed Values</h3>
+        <div class="ctrl-row"><label>Transmission T</label><span class="val" id="v_qt_t">&mdash;</span></div>
+        <div class="ctrl-row"><label>Decay constant &kappa;</label><span class="val" id="v_qt_kappa">&mdash;</span></div>
+      </div>
+      <div class="formula-box">
+        <strong>Transmission Coefficient</strong>
+        <span class="eq">T &asymp; e&#8315;&sup2;&kappa;L, &kappa; = &radic;(2m(V&#8320;&minus;E))/&#8463;</span>
+        For E &gt; V&#8320;, the particle transmits with oscillatory behavior.
+      </div>
+    </div>
+    <div class="tab-panel" data-tab="2">
+      <p class="sim-desc">Individual particles form an interference pattern one-by-one &mdash; demonstrating <strong>wave-particle duality</strong>. The hallmark experiment of quantum mechanics.</p>
+      <div class="ctrl-group">
+        <h3>Slit Parameters</h3>
+        <div class="ctrl-row"><label>Slit Separation d</label><span class="val" id="v_ds_d">3.0 &mu;m</span></div>
+        <input type="range" id="ds_d" min="10" max="60" value="30" step="1">
+        <div class="ctrl-row"><label>Slit Width a</label><span class="val" id="v_ds_a">0.8 &mu;m</span></div>
+        <input type="range" id="ds_a" min="2" max="20" value="8" step="1">
+        <div class="ctrl-row"><label>Wavelength &lambda;</label><span class="val" id="v_ds_lam">500 nm</span></div>
+        <input type="range" id="ds_lam" min="380" max="700" value="500" step="5">
+      </div>
+      <div class="ctrl-group">
+        <h3>Simulation</h3>
+        <div class="ctrl-row"><label>Fired</label><span class="val" id="v_ds_count">0</span></div>
+        <div class="ctrl-row"><label>Fire Rate</label><span class="val" id="v_ds_rate">200 /s</span></div>
+        <input type="range" id="ds_rate" min="50" max="800" value="200" step="10">
+        <button class="rst-btn" onclick="resetDS()">Reset</button>
+      </div>
+      <div class="formula-box">
+        <strong>Double-Slit Intensity</strong>
+        <span class="eq">I(&theta;) = I&#8320; cos&sup2;(&pi;d sin&theta;/&lambda;) sinc&sup2;(&pi;a sin&theta;/&lambda;)</span>
+        Each particle arrives as a point; the pattern emerges statistically.
+      </div>
+    </div>
+    <div class="tab-panel" data-tab="3">
+      <p class="sim-desc">A <strong>tokamak</strong> confines plasma using nested magnetic surfaces. ITER aims to achieve Q&ge;10 &mdash; ten times more fusion power out than heating power in.</p>
+      <div class="ctrl-group">
+        <h3>Confinement</h3>
+        <div class="ctrl-row"><label>Toroidal Field B&#8347;</label><span class="val" id="v_pk_bt">5.3 T</span></div>
+        <input type="range" id="pk_bt" min="10" max="120" value="53" step="1">
+        <div class="ctrl-row"><label>Poloidal Field B&#8341;</label><span class="val" id="v_pk_bp">0.8 T</span></div>
+        <input type="range" id="pk_bp" min="2" max="30" value="8" step="1">
+        <div class="ctrl-row"><label>Temperature T</label><span class="val" id="v_pk_temp">150 MK</span></div>
+        <input type="range" id="pk_temp" min="50" max="300" value="150" step="5">
+      </div>
+      <div class="ctrl-group">
+        <h3>Plasma</h3>
+        <div class="ctrl-row"><label>Density n</label><span class="val" id="v_pk_n">1.0e20 m&#8315;&sup3;</span></div>
+        <input type="range" id="pk_n" min="5" max="50" value="10" step="1">
+        <div class="ctrl-row"><label>Particles</label><span class="val" id="v_pk_parts">&mdash;</span></div>
+      </div>
+      <div class="formula-box">
+        <strong>Lawson Criterion</strong>
+        <span class="eq">n&tau;T &gt; 3&times;10&sup2;&sup1; m&#8315;&sup3;&middot;s&middot;keV</span>
+        Safety factor q = rB&#8347;/(RB&#8341;) &gt; 1 for MHD stability.
+      </div>
+    </div>
+  </div>
+</div>
+<div id="main-area">
+  <div id="canvas-wrap"><canvas id="sim"></canvas></div>
+  <div id="info-bar">
+    <div class="info-item"><span class="il">Simulation</span><span class="iv blue" id="ib_sim">Gravitational Waves</span></div>
+    <div class="info-item"><span class="il">FPS</span><span class="iv green" id="ib_fps">60</span></div>
+    <div class="info-item"><span class="il">Time</span><span class="iv" id="ib_time">0.00 s</span></div>
+    <div class="info-item"><span class="il">Key Metric</span><span class="iv yellow" id="ib_m1">&mdash;</span></div>
+    <div class="info-item"><span class="il">Reference</span><span class="iv purple" id="ib_m2">LIGO GW150914</span></div>
+  </div>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+const canvas = document.getElementById('sim');
+const ctx = canvas.getContext('2d');
+let W, H, activeTab = 0, t = 0, dt = 0, lastTime = 0, fpsArr = [];
+const PI = Math.PI, TAU = PI * 2;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = r.width * dpr;
+  canvas.height = r.height * dpr;
+  canvas.style.width = r.width + 'px';
+  canvas.style.height = r.height + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W = r.width;
+  H = r.height;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const tabs = document.querySelectorAll('.tab-btn');
+const panels = document.querySelectorAll('.tab-panel');
+const tabNames = ['Gravitational Waves', 'Quantum Tunneling', 'Double-Slit Experiment', 'Plasma Confinement'];
+const tabRefs = ['LIGO GW150914', 'Eckhardt & Moeller 1968', 'Feynman Lectures Vol. III', 'ITER Baseline Scenario 2'];
+
+tabs.forEach(b => b.addEventListener('click', () => {
+  const idx = +b.dataset.tab;
+  tabs.forEach(t => t.classList.remove('active'));
+  panels.forEach(p => p.classList.remove('active'));
+  b.classList.add('active');
+  panels[idx].classList.add('active');
+  activeTab = idx;
+  document.getElementById('ib_sim').textContent = tabNames[idx];
+  document.getElementById('ib_m2').textContent = tabRefs[idx];
+  if (idx === 2) resetDS();
+}));
+
+function gv(id) { return +document.getElementById(id).value; }
+
+/* ═══════════════════════════════════════════════════════
+   TAB 0 — GRAVITATIONAL WAVES
+   ═══════════════════════════════════════════════════════ */
+function drawGW() {
+  const mass = gv('gw_mass');
+  const sepRaw = gv('gw_sep') / 100;
+  const speed = gv('gw_speed') / 10;
+  const gridN = gv('gw_grid');
+  const showWave = gv('gw_wave');
+
+  document.getElementById('v_gw_mass').textContent = mass + ' M\u2609';
+  document.getElementById('v_gw_sep').textContent = (sepRaw * 1.2).toFixed(2) + ' R\u209C';
+  document.getElementById('v_gw_speed').textContent = speed.toFixed(1) + '\u00d7';
+  document.getElementById('v_gw_grid').textContent = gridN;
+  document.getElementById('v_gw_wave').textContent = showWave ? 'On' : 'Off';
+
+  const cx = W * 0.5;
+  const cy = showWave ? H * 0.38 : H * 0.5;
+  const orbitalR = sepRaw * 100 + 15;
+  const omega = speed * 1.5;
+  const phase = t * omega;
+
+  // GW strain amplitudes (h+ and hx for visualization)
+  const hAmp = 0.004 * mass * omega * omega;
+  const hPlus = hAmp * Math.cos(2 * phase);
+  const hCross = hAmp * Math.sin(2 * phase);
+
+  // Draw spacetime grid with GW distortion
+  const gridStep = (W * 1.1) / gridN;
+  const gridOffX = (W * 1.1 - W) / 2;
+  const gridOffY = (H * 1.1 - H) / 2;
+
+  ctx.strokeStyle = 'rgba(96,165,250,0.12)';
+  ctx.lineWidth = 0.7;
+
+  // Horizontal grid lines
+  for (let j = -2; j <= gridN + 2; j++) {
+    ctx.beginPath();
+    let started = false;
+    for (let i = -2; i <= gridN + 2; i++) {
+      const bx = i * gridStep - gridOffX;
+      const by = j * gridStep - gridOffY;
+      const dx = bx - cx, dy = by - cy;
+      const r = Math.sqrt(dx * dx + dy * dy) + 1;
+      const falloff = mass * 300 / (r * r + 3000);
+      const theta = Math.atan2(dy, dx);
+      const c2t = Math.cos(2 * theta);
+      const s2t = Math.sin(2 * theta);
+      // h+ mode: stretch along theta=0, compress along theta=PI/2
+      // hx mode: shear at 45 degrees
+      const dispX = hPlus * c2t * falloff + hCross * s2t * falloff;
+      const dispY = -hPlus * c2t * falloff * 0.4 + hCross * s2t * falloff * 0.4;
+      const fx = bx + dispX;
+      const fy = by + dispY;
+      if (!started) { ctx.moveTo(fx, fy); started = true; } else ctx.lineTo(fx, fy);
+    }
+    ctx.stroke();
+  }
+
+  // Vertical grid lines
+  for (let i = -2; i <= gridN + 2; i++) {
+    ctx.beginPath();
+    let started = false;
+    for (let j = -2; j <= gridN + 2; j++) {
+      const bx = i * gridStep - gridOffX;
+      const by = j * gridStep - gridOffY;
+      const dx = bx - cx, dy = by - cy;
+      const r = Math.sqrt(dx * dx + dy * dy) + 1;
+      const falloff = mass * 300 / (r * r + 3000);
+      const theta = Math.atan2(dy, dx);
+      const c2t = Math.cos(2 * theta);
+      const s2t = Math.sin(2 * theta);
+      const dispX = hPlus * c2t * falloff + hCross * s2t * falloff;
+      const dispY = -hPlus * c2t * falloff * 0.4 + hCross * s2t * falloff * 0.4;
+      const fx = bx + dispX;
+      const fy = by + dispY;
+      if (!started) { ctx.moveTo(fx, fy); started = true; } else ctx.lineTo(fx, fy);
+    }
+    ctx.stroke();
+  }
+
+  // Central glow
+  const centerGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbitalR * 2);
+  centerGlow.addColorStop(0, 'rgba(96,165,250,0.08)');
+  centerGlow.addColorStop(1, 'rgba(96,165,250,0)');
+  ctx.fillStyle = centerGlow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, orbitalR * 2, 0, TAU);
+  ctx.fill();
+
+  // Orbital trail
+  ctx.strokeStyle = 'rgba(96,165,250,0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, orbitalR, orbitalR * 0.6, 0, 0, TAU);
+  ctx.stroke();
+
+  // Two orbiting bodies
+  const ox1 = cx + orbitalR * Math.cos(phase);
+  const oy1 = cy + orbitalR * 0.6 * Math.sin(phase);
+  const ox2 = cx - orbitalR * Math.cos(phase);
+  const oy2 = cy - orbitalR * 0.6 * Math.sin(phase);
+
+  const sz = mass * 0.25 + 3;
+
+  // Body 1 glow
+  const g1 = ctx.createRadialGradient(ox1, oy1, 0, ox1, oy1, sz * 6);
+  g1.addColorStop(0, 'rgba(96,165,250,0.35)');
+  g1.addColorStop(1, 'rgba(96,165,250,0)');
+  ctx.fillStyle = g1;
+  ctx.beginPath(); ctx.arc(ox1, oy1, sz * 6, 0, TAU); ctx.fill();
+
+  // Body 2 glow
+  const g2 = ctx.createRadialGradient(ox2, oy2, 0, ox2, oy2, sz * 6);
+  g2.addColorStop(0, 'rgba(167,139,250,0.35)');
+  g2.addColorStop(1, 'rgba(167,139,250,0)');
+  ctx.fillStyle = g2;
+  ctx.beginPath(); ctx.arc(ox2, oy2, sz * 6, 0, TAU); ctx.fill();
+
+  // Bodies
+  ctx.fillStyle = '#60a5fa';
+  ctx.beginPath(); ctx.arc(ox1, oy1, sz, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#a78bfa';
+  ctx.beginPath(); ctx.arc(ox2, oy2, sz, 0, TAU); ctx.fill();
+
+  // Spiraling-in effect (ring at the end)
+  const spiralPhase = (phase * 3) % TAU;
+  if (sepRaw < 0.6) {
+    ctx.strokeStyle = 'rgba(251,191,36,0.15)';
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      const r = sz * (2 + k * 1.5) * (1 - sepRaw);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, spiralPhase + k, spiralPhase + k + PI);
+      ctx.stroke();
+    }
+  }
+
+  document.getElementById('ib_m1').textContent = 'h = ' + hAmp.toFixed(4);
+
+  // Waveform plot at bottom
+  if (showWave) {
+    const waveH = H * 0.28;
+    const waveY = H - waveH - 10;
+    const waveLeft = 50, waveRight = W - 30;
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(96,165,250,0.06)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 4; i++) {
+      const y = waveY + waveH * i / 4;
+      ctx.beginPath(); ctx.moveTo(waveLeft, y); ctx.lineTo(waveRight, y); ctx.stroke();
+    }
+
+    // Zero line
+    ctx.strokeStyle = 'rgba(96,165,250,0.15)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(waveLeft, waveY + waveH / 2);
+    ctx.lineTo(waveRight, waveY + waveH / 2);
+    ctx.stroke();
+
+    // h+ waveform
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = waveLeft; x <= waveRight; x++) {
+      const frac = (x - waveLeft) / (waveRight - waveLeft);
+      const tDisp = t - frac * 3;
+      const val = hAmp * 60 * Math.cos(2 * omega * tDisp);
+      const y = waveY + waveH / 2 - val;
+      if (x === waveLeft) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // hx waveform (phase-shifted)
+    ctx.strokeStyle = 'rgba(167,139,250,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = waveLeft; x <= waveRight; x++) {
+      const frac = (x - waveLeft) / (waveRight - waveLeft);
+      const tDisp = t - frac * 3;
+      const val = hAmp * 60 * Math.sin(2 * omega * tDisp);
+      const y = waveY + waveH / 2 - val;
+      if (x === waveLeft) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Labels
+    ctx.font = '11px monospace';
+    ctx.fillStyle = 'rgba(96,165,250,0.7)';
+    ctx.fillText('h\u209A(t)', waveLeft - 42, waveY + waveH / 2 - 15);
+    ctx.fillStyle = 'rgba(167,139,250,0.7)';
+    ctx.fillText('h\u2c7C(t)', waveLeft - 42, waveY + waveH / 2 + 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillText('time \u2192', W / 2 - 20, waveY + waveH + 16);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   TAB 1 — QUANTUM TUNNELING
+   ═══════════════════════════════════════════════════════ */
+let qtTime = 0;
+
+function drawQT() {
+  const V0 = gv('qt_v0') / 10;
+  const L = gv('qt_l') / 10;
+  const E = gv('qt_e') / 10;
+
+  document.getElementById('v_qt_v0').textContent = V0.toFixed(1) + ' eV';
+  document.getElementById('v_qt_l').textContent = L.toFixed(1) + ' nm';
+  document.getElementById('v_qt_e').textContent = E.toFixed(1) + ' eV';
+
+  qtTime += dt * 1.8;
+  if (qtTime > 10) qtTime = 0;
+
+  // Physical constants
+  const me = 9.109e-31;
+  const hbar = 1.055e-34;
+  const eV_J = 1.602e-19;
+
+  const V0si = V0 * eV_J;
+  const Esi = E * eV_J;
+  const Lsi = L * 1e-9;
+
+  const kappa = (E < V0) ? Math.sqrt(2 * me * (V0si - Esi)) / hbar : 0;
+  const Tcoef = (E < V0) ? Math.exp(-2 * kappa * Lsi) : 1;
+
+  document.getElementById('v_qt_t').textContent = Tcoef.toExponential(2);
+  document.getElementById('v_qt_kappa').textContent = (kappa / 1e9).toFixed(1) + ' nm\u207B\u00B9';
+
+  // Plot layout
+  const plotL = W * 0.82;
+  const plotH = H * 0.55;
+  const plotX = (W - plotL) / 2;
+  const plotY = H * 0.06;
+  const scaleX = plotL / 18;
+  const scaleY = plotH / 10;
+
+  // Background
+  ctx.fillStyle = 'rgba(10,15,30,0.6)';
+  ctx.fillRect(plotX, plotY, plotL, plotH);
+
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(plotX, plotY + plotH);
+  ctx.lineTo(plotX + plotL, plotY + plotH);
+  ctx.stroke();
+
+  // Barrier rectangle
+  const bL = plotX + plotL * 0.40;
+  const bR = plotX + plotL * 0.40 + L * scaleX * 2.5;
+  const bT = plotY + plotH - V0 * scaleY * 1.2;
+
+  ctx.fillStyle = 'rgba(248,113,113,0.08)';
+  ctx.fillRect(bL, bT, bR - bL, plotY + plotH - bT);
+  ctx.strokeStyle = 'rgba(248,113,113,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(bL, bT, bR - bL, plotY + plotH - bT);
+
+  // Energy level line
+  const eY = plotY + plotH - E * scaleY * 1.2;
+  ctx.strokeStyle = 'rgba(52,211,153,0.35)';
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(plotX, eY);
+  ctx.lineTo(plotX + plotL, eY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = '11px monospace';
+  ctx.fillStyle = 'rgba(52,211,153,0.6)';
+  ctx.fillText('E = ' + E.toFixed(1) + ' eV', bR + 8, eY + 4);
+  ctx.fillStyle = 'rgba(248,113,113,0.6)';
+  ctx.fillText('V\u2080 = ' + V0.toFixed(1) + ' eV', (bL + bR) / 2 - 30, bT - 8);
+
+  // Wave parameters
+  const kWave = Math.sqrt(2 * me * Esi) / hbar;
+  const kVis = kWave * 1e-9 * 0.8;
+  const kapVis = kappa * 1e-9 * 0.8;
+
+  const psiBaseY = plotY + plotH / 2;
+  const amp = plotH * 0.18;
+
+  // Wave packet position
+  const packetPos = plotX + plotL * (qtTime / 10);
+  const packetW = plotL * 0.30;
+
+  // Gaussian envelope at a given x
+  function env(x) {
+    const r = (x - packetPos) / packetW;
+    return Math.exp(-r * r * 4);
+  }
+
+  // === Region 1: Incoming wave (before barrier) ===
+  ctx.strokeStyle = '#60a5fa';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = plotX; x <= bL; x += 1) {
+    const e = env(x);
+    const phase = kVis * (x - plotX) * 0.6 - qtTime * 10;
+    const psi = e * amp * Math.sin(phase);
+    if (x === plotX) ctx.moveTo(x, psiBaseY - psi); else ctx.lineTo(x, psiBaseY - psi);
+  }
+  ctx.stroke();
+
+  // === Region 2: Inside barrier (evanescent decay) ===
+  ctx.strokeStyle = '#a78bfa';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const eAtEntry = env(bL);
+  for (let x = bL; x <= bR; x += 1) {
+    const frac = (x - bL) / (bR - bL);
+    const decay = Math.exp(-kapVis * frac * 20);
+    const phase = kVis * (bL - plotX) * 0.6 - qtTime * 10;
+    const psi = eAtEntry * amp * Math.sin(phase) * decay * 0.7;
+    if (x === bL) ctx.moveTo(x, psiBaseY - psi); else ctx.lineTo(x, psiBaseY - psi);
+  }
+  ctx.stroke();
+
+  // === Region 3: Transmitted wave (after barrier) ===
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const transmitAmp = amp * Tcoef * 0.85;
+  for (let x = bR; x <= plotX + plotL; x += 1) {
+    const txPacketCenter = packetPos + plotL * 0.18;
+    const txEnv = Math.exp(-Math.pow((x - txPacketCenter) / packetW, 2) * 4);
+    const phase = kVis * (x - plotX) * 0.6 - qtTime * 10;
+    const psi = txEnv * transmitAmp * Math.sin(phase);
+    if (x === bR) ctx.moveTo(x, psiBaseY - psi); else ctx.lineTo(x, psiBaseY - psi);
+  }
+  ctx.stroke();
+
+  // === |psi|^2 probability density ===
+  ctx.strokeStyle = 'rgba(251,191,36,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  let started = false;
+  for (let x = plotX; x <= plotX + plotL; x += 2) {
+    let psiSq;
+    if (x < bL) {
+      const e = env(x);
+      psiSq = e * e * amp * amp * 0.25;
+    } else if (x <= bR) {
+      const frac = (x - bL) / (bR - bL);
+      const decay = Math.exp(-kapVis * frac * 20);
+      psiSq = eAtEntry * eAtEntry * amp * amp * 0.25 * decay * decay * 0.5;
+    } else {
+      const txPC = packetPos + plotL * 0.18;
+      const txE = Math.exp(-Math.pow((x - txPC) / packetW, 2) * 4);
+      psiSq = txE * txE * transmitAmp * transmitAmp * 0.25;
+    }
+    const y = plotY + plotH * 0.78 - psiSq * 0.5;
+    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Region labels
+  ctx.font = '11px monospace';
+  ctx.fillStyle = 'rgba(96,165,250,0.5)';
+  ctx.fillText('\u03C8(x) incident', plotX + 10, plotY + 18);
+  ctx.fillStyle = 'rgba(167,139,250,0.5)';
+  ctx.fillText('evanescent', (bL + bR) / 2 - 30, plotY + 18);
+  ctx.fillStyle = 'rgba(52,211,153,0.5)';
+  ctx.fillText('\u03C8(x) transmitted', bR + 10, plotY + 18);
+  ctx.fillStyle = 'rgba(251,191,36,0.4)';
+  ctx.fillText('|\u03C8|\u00B2', plotX + plotL - 30, plotY + plotH * 0.73);
+
+  // Transmission coefficient display
+  ctx.fillStyle = 'rgba(52,211,153,0.08)';
+  ctx.fillRect(plotX + plotL - 160, plotY + plotH + 18, 155, 38);
+  ctx.strokeStyle = 'rgba(52,211,153,0.25)';
+  ctx.strokeRect(plotX + plotL - 160, plotY + plotH + 18, 155, 38);
+  ctx.fillStyle = '#34d399';
+  ctx.font = 'bold 13px monospace';
+  ctx.fillText('T = ' + Tcoef.toFixed(5), plotX + plotL - 150, plotY + plotH + 42);
+
+  document.getElementById('ib_m1').textContent = 'T = ' + Tcoef.toExponential(2);
+}
+
+/* ═══════════════════════════════════════════════════════
+   TAB 2 — DOUBLE-SLIT EXPERIMENT
+   ═══════════════════════════════════════════════════════ */
+let dsParticles = [];
+let dsHist = [];
+const DS_BINS = 250;
+let dsFired = 0;
+
+function resetDS() {
+  dsParticles = [];
+  dsHist = new Float64Array(DS_BINS);
+  dsFired = 0;
+}
+resetDS();
+
+function drawDS() {
+  const d = gv('ds_d') / 10;
+  const a = gv('ds_a') / 10;
+  const lam = gv('ds_lam');
+  const rate = gv('ds_rate');
+
+  document.getElementById('v_ds_d').textContent = d.toFixed(1) + ' \u03BCm';
+  document.getElementById('v_ds_a').textContent = a.toFixed(1) + ' \u03BCm';
+  document.getElementById('v_ds_lam').textContent = lam + ' nm';
+  document.getElementById('v_ds_rate').textContent = rate + ' /s';
+  document.getElementById('v_ds_count').textContent = dsFired;
+
+  const toFire = Math.floor(rate * dt);
+
+  const wallX = W * 0.18;
+  const detX = W * 0.78;
+  const srcX = 30;
+
+  const slitHalfW = a * 2.5;
+  const slitGapHalf = d * 2.5;
+  const slitCenter = H / 2;
+
+  // Fire particles
+  for (let i = 0; i < toFire; i++) {
+    dsFired++;
+
+    // Landing position sampled from the actual interference distribution
+    // Rejection sampling from the intensity distribution
+    let yDet, prob;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      yDet = Math.random() * H;
+      const dy = yDet - H / 2;
+      const dist = Math.sqrt((detX - wallX) ** 2 + dy * dy);
+      const sinTh = dy / dist;
+      const lamScaled = lam / 120;
+      const beta = PI * d * sinTh / lamScaled;
+      const alpha = PI * a * sinTh / lamScaled;
+      const doubleSlit = Math.cos(beta) ** 2;
+      const singleSlit = (Math.abs(alpha) < 0.001) ? 1 : (Math.sin(alpha) / alpha) ** 2;
+      prob = doubleSlit * singleSlit;
+      if (Math.random() < prob) break;
+    }
+
+    // Pick a random starting angle from source
+    const yStart = slitCenter + (Math.random() - 0.5) * slitHalfW * 0.3;
+
+    dsParticles.push({
+      x: srcX, y: yStart,
+      tx: detX, ty: yDet,
+      age: 0, life: 0.4 + Math.random() * 0.4
+    });
+  }
+
+  // Draw source
+  const srcGrad = ctx.createRadialGradient(srcX, slitCenter, 0, srcX, slitCenter, 20);
+  srcGrad.addColorStop(0, 'rgba(52,211,153,0.5)');
+  srcGrad.addColorStop(1, 'rgba(52,211,153,0)');
+  ctx.fillStyle = srcGrad;
+  ctx.beginPath(); ctx.arc(srcX, slitCenter, 20, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = '#34d399';
+  ctx.beginPath(); ctx.arc(srcX, slitCenter, 4, 0, TAU); ctx.fill();
+
+  // Wave fronts from source
+  ctx.strokeStyle = 'rgba(52,211,153,0.06)';
+  ctx.lineWidth = 0.8;
+  const lamScaled = lam / 120;
+  for (let r = 15; r < wallX + 50; r += lamScaled * 5) {
+    ctx.beginPath();
+    ctx.arc(srcX, slitCenter, r, -0.4, 0.4);
+    ctx.stroke();
+  }
+
+  // Wall
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  // Top section
+  ctx.fillRect(wallX - 2, 0, 4, slitCenter - slitGapHalf - slitHalfW);
+  // Middle section (between slits)
+  ctx.fillRect(wallX - 2, slitCenter - slitGapHalf + slitHalfW, 4, slitGapHalf * 2 - slitHalfW * 2);
+  // Bottom section
+  ctx.fillRect(wallX - 2, slitCenter + slitGapHalf + slitHalfW, 4, H - slitCenter - slitGapHalf - slitHalfW);
+
+  // Slit opening highlights
+  ctx.fillStyle = 'rgba(96,165,250,0.25)';
+  ctx.fillRect(wallX - 1, slitCenter - slitGapHalf - slitHalfW, 2, slitHalfW * 2);
+  ctx.fillRect(wallX - 1, slitCenter + slitGapHalf - slitHalfW, 2, slitHalfW * 2);
+
+  // Update and draw particles in flight
+  for (let i = dsParticles.length - 1; i >= 0; i--) {
+    const p = dsParticles[i];
+    p.age += dt;
+    const prog = Math.min(p.age / p.life, 1);
+    // Curved path toward detector
+    const cx = p.x + (p.tx - p.x) * prog;
+    const cy = p.y + (p.ty - p.y) * prog;
+
+    if (prog < 1) {
+      const alpha = 0.9 * (1 - prog * 0.5);
+      ctx.fillStyle = `rgba(96,165,250,${alpha})`;
+      ctx.beginPath(); ctx.arc(cx, cy, 2, 0, TAU); ctx.fill();
+      // Trail
+      ctx.strokeStyle = `rgba(96,165,250,${alpha * 0.3})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(p.x + (cx - p.x) * 0.6, p.y + (cy - p.y) * 0.6);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+    } else {
+      // Hit detector — record
+      const bin = Math.floor((p.ty / H) * DS_BINS);
+      if (bin >= 0 && bin < DS_BINS) dsHist[bin] += 1;
+      dsParticles.splice(i, 1);
+    }
+  }
+
+  // Detector screen background
+  ctx.fillStyle = 'rgba(255,255,255,0.02)';
+  ctx.fillRect(detX - 2, 0, 4, H);
+
+  // Histogram on detector
+  const maxH = Math.max(...dsHist, 1);
+  const barMaxW = W * 0.18;
+  for (let i = 0; i < DS_BINS; i++) {
+    const y = (i / DS_BINS) * H;
+    const h = H / DS_BINS;
+    const barW = (dsHist[i] / maxH) * barMaxW;
+    if (barW > 0.5) {
+      const intensity = dsHist[i] / maxH;
+      ctx.fillStyle = `rgba(96,165,250,${0.3 + intensity * 0.5})`;
+      ctx.fillRect(detX + 6, y, barW, h + 0.5);
+    }
+  }
+
+  // Analytical curve overlay
+  ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let py = 0; py < H; py++) {
+    const dy = py - H / 2;
+    const dist = Math.sqrt((detX - wallX) ** 2 + dy * dy);
+    const sinTh = dy / dist;
+    const beta = PI * d * sinTh / lamScaled;
+    const alpha = PI * a * sinTh / lamScaled;
+    const ds = Math.cos(beta) ** 2;
+    const ss = (Math.abs(alpha) < 0.001) ? 1 : (Math.sin(alpha) / alpha) ** 2;
+    const Ival = ds * ss;
+    const x = detX + 6 + Ival * barMaxW * 0.9;
+    if (py === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+  }
+  ctx.stroke();
+
+  // Legend
+  ctx.font = '10px monospace';
+  ctx.fillStyle = 'rgba(96,165,250,0.5)';
+  ctx.fillText('\u2022 simulated hits', detX + 20, H - 24);
+  ctx.fillStyle = 'rgba(251,191,36,0.5)';
+  ctx.fillText('\u2014 analytical I(\u03B8)', detX + 20, H - 10);
+
+  document.getElementById('ib_m1').textContent = dsFired + ' particles';
+}
+
+/* ═══════════════════════════════════════════════════════
+   TAB 3 — PLASMA CONFINEMENT (TOKAMAK)
+   ═══════════════════════════════════════════════════════ */
+let plasmaParts = [];
+const N_PLASMA = 250;
+
+function initPlasma() {
+  plasmaParts = [];
+  for (let i = 0; i < N_PLASMA; i++) {
+    const r = 0.15 + Math.random() * 0.75;
+    const theta = Math.random() * TAU;
+    plasmaParts.push({
+      r: r,
+      theta: theta,
+      speed: 0.4 + Math.random() * 0.8,
+      phase: Math.random() * TAU,
+      energy: 0.3 + Math.random() * 0.7
+    });
+  }
+}
+initPlasma();
+
+function drawPlasma() {
+  const Bt = gv('pk_bt') / 10;
+  const Bp = gv('pk_bp') / 10;
+  const temp = gv('pk_temp');
+  const n = gv('pk_n');
+
+  document.getElementById('v_pk_bt').textContent = Bt.toFixed(1) + ' T';
+  document.getElementById('v_pk_bp').textContent = Bp.toFixed(1) + ' T';
+  document.getElementById('v_pk_temp').textContent = temp + ' MK';
+  document.getElementById('v_pk_n').textContent = (n / 10).toFixed(1) + 'e20 m\u8315\u00B3';
+  document.getElementById('v_pk_parts').textContent = N_PLASMA;
+
+  const cx = W * 0.38;
+  const cy = H * 0.48;
+  const R = Math.min(W * 0.26, H * 0.36);
+
+  // Vacuum vessel (D-shape)
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let a = 0; a <= TAU; a += 0.02) {
+    const rx = R * 1.05 * (1 + 0.06 * Math.cos(a));
+    const ry = R * 1.0;
+    const x = cx + rx * Math.cos(a);
+    const y = cy + ry * Math.sin(a);
+    if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  // Inner wall
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.92, 0, TAU);
+  ctx.stroke();
+
+  // Magnetic flux surfaces
+  for (let s = 1; s <= 7; s++) {
+    const rf = s / 7;
+    ctx.strokeStyle = `rgba(96,165,250,${0.04 + s * 0.015})`;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (let a = 0; a <= TAU; a += 0.04) {
+      const rx = R * rf * (0.96 + 0.04 * Math.cos(a * 2));
+      const ry = R * rf * 0.88;
+      const x = cx + rx * Math.cos(a);
+      const y = cy + ry * Math.sin(a);
+      if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  // Poloidal field lines (spiral on cross-section)
+  ctx.strokeStyle = 'rgba(167,139,250,0.12)';
+  ctx.lineWidth = 0.6;
+  for (let s = 0; s < 5; s++) {
+    const rf = 0.2 + s * 0.15;
+    ctx.beginPath();
+    for (let a = 0; a <= TAU * 3; a += 0.05) {
+      const spiralA = a + t * Bp * 0.3;
+      const rx = R * rf * (0.95 + 0.05 * Math.cos(spiralA * 0.3));
+      const ry = R * rf * 0.85;
+      const x = cx + rx * Math.cos(spiralA);
+      const y = cy + ry * Math.sin(spiralA);
+      if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Toroidal field indicator (dots = into screen)
+  ctx.fillStyle = 'rgba(96,165,250,0.3)';
+  for (let i = 0; i < 16; i++) {
+    const angle = i * TAU / 16;
+    const rf = 0.55 + 0.15 * Math.sin(i * 1.7);
+    const x = cx + R * rf * Math.cos(angle);
+    const y = cy + R * rf * 0.85 * Math.sin(angle);
+    ctx.beginPath(); ctx.arc(x, y, 1.8, 0, TAU); ctx.fill();
+  }
+  // Cross inside dots = out of screen (on the other side)
+  ctx.strokeStyle = 'rgba(96,165,250,0.15)';
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < 8; i++) {
+    const angle = i * TAU / 8 + PI / 8;
+    const rf = 0.7;
+    const x = cx + R * rf * Math.cos(angle);
+    const y = cy + R * rf * 0.85 * Math.sin(angle);
+    ctx.beginPath(); ctx.moveTo(x - 2, y - 2); ctx.lineTo(x + 2, y + 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 2, y - 2); ctx.lineTo(x - 2, y + 2); ctx.stroke();
+  }
+
+  // Plasma particles
+  for (const p of plasmaParts) {
+    p.theta += p.speed * dt * Bp * 2.5;
+    p.phase += dt * 3 * p.speed;
+    const driftR = 0.003 * Math.sin(p.phase) * p.speed * dt * 30;
+    p.r = Math.max(0.06, Math.min(0.85, p.r + driftR));
+
+    const x = cx + p.r * R * Math.cos(p.theta);
+    const y = cy + p.r * R * 0.85 * Math.sin(p.theta);
+
+    // Temperature-based coloring
+    const tFrac = p.r / 0.9;
+    let cr, cg, cb;
+    if (tFrac > 0.65) { cr = 248; cg = 113; cb = 113; }
+    else if (tFrac > 0.35) { cr = 251; cg = 191; cb = 36; }
+    else { cr = 96; cg = 165; cb = 250; }
+
+    const intensity = 0.4 + 0.6 * tFrac;
+    const size = 1.2 + tFrac * 1.5;
+    ctx.fillStyle = `rgba(${cr},${cg},${cb},${intensity})`;
+    ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.fill();
+  }
+
+  // Central hot core glow
+  const hotGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.35);
+  hotGrad.addColorStop(0, 'rgba(248,113,113,0.12)');
+  hotGrad.addColorStop(0.5, 'rgba(251,191,36,0.04)');
+  hotGrad.addColorStop(1, 'rgba(96,165,250,0)');
+  ctx.fillStyle = hotGrad;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.35, 0, TAU); ctx.fill();
+
+  // Labels
+  ctx.font = '11px monospace';
+  ctx.fillStyle = 'rgba(96,165,250,0.4)';
+  ctx.fillText('B\u209C = ' + Bt.toFixed(1) + ' T', cx - 20, cy - R - 12);
+  ctx.fillStyle = 'rgba(167,139,250,0.4)';
+  ctx.fillText('B\u209A lines', cx + R * 0.3, cy + R + 18);
+
+  // Magnetic axis marker
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 2]);
+  ctx.beginPath(); ctx.moveTo(cx - 5, cy); ctx.lineTo(cx + 5, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy - 5); ctx.lineTo(cx, cy + 5); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // === Lawson Criterion Plot (right side) ===
+  const lcx = W * 0.78;
+  const lcy = H * 0.08;
+  const lw = W * 0.17;
+  const lh = H * 0.40;
+
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(lcx, lcy + lh);
+  ctx.lineTo(lcx + lw, lcy + lh);
+  ctx.moveTo(lcx, lcy);
+  ctx.lineTo(lcx, lcy + lh);
+  ctx.stroke();
+
+  ctx.font = '10px monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.fillText('Lawson Criterion', lcx - 5, lcy - 8);
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillText('T (keV) \u2192', lcx + lw / 2 - 25, lcy + lh + 14);
+  ctx.save();
+  ctx.translate(lcx - 14, lcy + lh / 2 + 20);
+  ctx.rotate(-PI / 2);
+  ctx.fillText('n\u03C4T \u2192', 0, 0);
+  ctx.restore();
+
+  // D-T fusion triple product curve
+  // The Lawson curve shows the boundary where n*tau*T = 3e21
+  ctx.strokeStyle = 'rgba(251,191,36,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i <= lw; i++) {
+    const frac = i / lw;
+    const logT = 0.3 + frac * 1.5; // ~2 to ~30 keV
+    // Lawson boundary: n*tau*T = 3e21
+    // The curve shows required n*tau for given T
+    const y = lcy + lh * (1 - frac * 0.6 - 0.15);
+    if (i === 0) ctx.moveTo(lcx + i, y); else ctx.lineTo(lcx + i, y);
+  }
+  ctx.stroke();
+
+  // Ignition threshold line
+  const threshY = lcy + lh * 0.35;
+  ctx.strokeStyle = 'rgba(248,113,113,0.35)';
+  ctx.setLineDash([4, 3]);
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(lcx, threshY); ctx.lineTo(lcx + lw, threshY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(248,113,113,0.5)';
+  ctx.font = '9px monospace';
+  ctx.fillText('3\u00d710\u00B2\u00B9', lcx + lw + 3, threshY + 3);
+
+  // Operating point
+  const temp_keV = temp / 11.6;
+  const tauE = 0.08 * Bp * Math.sqrt(R);
+  const nTtau = (n / 10) * 1e20 * tauE * temp_keV;
+  const logNTT = Math.log10(Math.max(nTtau, 1));
+
+  const opFrac = Math.min(Math.max((logNTT - 20) / 2, 0), 1);
+  const opX = lcx + lw * 0.55;
+  const opY = lcy + lh * (1 - opFrac * 0.8 - 0.1);
+
+  // Glow around point
+  const ptGlow = ctx.createRadialGradient(opX, opY, 0, opX, opY, 12);
+  ptGlow.addColorStop(0, 'rgba(52,211,153,0.4)');
+  ptGlow.addColorStop(1, 'rgba(52,211,153,0)');
+  ctx.fillStyle = ptGlow;
+  ctx.beginPath(); ctx.arc(opX, opY, 12, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = '#34d399';
+  ctx.beginPath(); ctx.arc(opX, opY, 4, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = 'rgba(52,211,153,0.7)';
+  ctx.font = '9px monospace';
+  ctx.fillText('n\u03C4T = ' + nTtau.toExponential(1), opX - 40, opY - 10);
+
+  // Safety factor q
+  const R0 = R * 2.2;
+  const r0 = R * 0.3;
+  const qSafety = r0 * Bt / (R0 * Bp);
+  ctx.font = '11px monospace';
+  ctx.fillStyle = 'rgba(167,139,250,0.6)';
+  ctx.fillText('q = rB\u209C/(RB\u209A) = ' + qSafety.toFixed(2), lcx, lcy + lh + 32);
+  ctx.fillStyle = qSafety > 1 ? 'rgba(52,211,153,0.6)' : 'rgba(248,113,113,0.6)';
+  ctx.fillText(qSafety > 1 ? '\u2713 MHD stable' : '\u2717 Current drive unstable', lcx, lcy + lh + 48);
+
+  document.getElementById('ib_m1').textContent = 'n\u03C4T = ' + nTtau.toExponential(1);
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN RENDER LOOP
+   ═══════════════════════════════════════════════════════ */
+function frame(now) {
+  requestAnimationFrame(frame);
+
+  dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  t += dt;
+
+  fpsArr.push(1 / dt);
+  if (fpsArr.length > 30) fpsArr.shift();
+  const fps = Math.round(fpsArr.reduce((a, b) => a + b) / fpsArr.length);
+
+  document.getElementById('ib_fps').textContent = fps;
+  document.getElementById('ib_time').textContent = t.toFixed(2) + ' s';
+
+  ctx.clearRect(0, 0, W, H);
+
+  switch (activeTab) {
+    case 0: drawGW(); break;
+    case 1: drawQT(); break;
+    case 2: drawDS(); break;
+    case 3: drawPlasma(); break;
+  }
+}
+
+// Expose resetDS for the button
+window.resetDS = resetDS;
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
